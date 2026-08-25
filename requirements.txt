@@ -1,10 +1,11 @@
-ultralytics
-torch
+torch>=2.0
 torchvision
+ultralytics
 opencv-python
 numpy
 pandas
 matplotlib
 tqdm
 pyyaml
-scikit-learn
+thop
+pytest

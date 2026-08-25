@@ -4,7 +4,6 @@ channels:
   - nvidia
   - conda-forge
   - defaults
-
 dependencies:
   - python=3.10
   - pip
@@ -19,5 +18,4 @@ dependencies:
       - matplotlib
       - tqdm
       - pyyaml
-      - scikit-learn
       - thop

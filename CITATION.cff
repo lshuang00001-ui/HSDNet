@@ -1,7 +1,13 @@
 cff-version: 1.2.0
 message: "If you use this repository, please cite the related manuscript and archived software release. Min Li and Shuang Li contributed equally to this work. Jining Xu is the corresponding author."
-title: "HSDNet: Hierarchically Constrained Lightweight Network for UAV Transmission Line Defect Detection and Edge Deployment"
+title: "HSDNet: Code and Reproduction Materials for UAV Transmission Line Defect Detection via Hierarchical Host–Defect Constraint"
 type: software
+version: "1.1.0"
+date-released: "2026-08-25"
+doi: "10.5281/zenodo.20066405"
+repository-code: "https://github.com/lshuang00001-ui/HSDNet"
+url: "https://github.com/lshuang00001-ui/HSDNet"
+license: "AGPL-3.0-or-later"
 
 authors:
   - family-names: "Li"
@@ -13,8 +19,8 @@ authors:
   - family-names: "Li"
     given-names: "Kailong"
     email: "leeph.d2023@mail.ncut.edu.cn"
-  - family-names: "Tong"
-    given-names: "Fengyu"
+  - family-names: "Feng"
+    given-names: "Yutong"
     email: "18238946747@163.com"
   - family-names: "Jiang"
     given-names: "Zhenzhong"
@@ -26,29 +32,19 @@ authors:
     given-names: "Jining"
     email: "jxu0422@ncut.edu.cn"
 
-repository-code: "https://github.com/lshuang00001-ui/HSDNet"
-url: "https://github.com/lshuang00001-ui/HSDNet"
-doi: "10.5281/zenodo.20065076"
-
-abstract: "HSDNet is a hierarchically constrained lightweight detection network for UAV-based transmission line defect detection and edge deployment. This repository provides HSDNet-specific model configuration files, custom module patch files, training, validation, and inference scripts, Target-Constrained Filter implementation, experimental result summaries, and reproducibility documentation."
+abstract: "HSDNet combines SE-SPDConv, SplitOmniFusion, and Detect_SEPS with an inference-stage Target-Constrained Filter for UAV transmission-line defect detection and edge deployment. This repository provides the paper-aligned custom modules, model configuration, scripts, experimental summaries, and reproduction documentation."
 
 keywords:
   - UAV inspection
   - transmission line defect detection
   - lightweight object detection
   - edge deployment
-  - hierarchical constraints
-  - visual computing
+  - host-defect constraint
   - target-constrained filter
-
-license: "AGPL-3.0-or-later"
-doi: "10.5281/zenodo.20066405"
-version: "1.0.2"
-date-released: "2026-05-07"
 
 preferred-citation:
   type: article
-  title: "Hierarchically Constrained Lightweight Network for UAV Transmission Line Defect Detection and Edge Deployment"
+  title: "UAV Transmission Line Defect Detection via Hierarchical Host–Defect Constraint: The HSDNet Framework for Edge Deployment"
   authors:
     - family-names: "Li"
       given-names: "Min"
@@ -56,13 +52,12 @@ preferred-citation:
       given-names: "Shuang"
     - family-names: "Li"
       given-names: "Kailong"
-    - family-names: "Tong"
-      given-names: "Fengyu"
+    - family-names: "Feng"
+      given-names: "Yutong"
     - family-names: "Jiang"
       given-names: "Zhenzhong"
     - family-names: "Zhao"
       given-names: "Jinlu"
     - family-names: "Xu"
       given-names: "Jining"
-  journal: "The Visual Computer"
   year: 2026

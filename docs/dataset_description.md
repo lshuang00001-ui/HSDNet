@@ -1,200 +1,55 @@
 # Dataset Description
 
-This document describes the dataset format used for HSDNet.
+## Self-built UAV transmission-line dataset
 
-## 1. Task Description
+The revised manuscript reports data collected using a DJI M210 UAV equipped with an OLYMPUS 14–42 mm zoom lens. Acquisition covered urban transmission towers and suburban transmission-line corridors under sunny and cloudy conditions, during morning, noon, and evening periods, from 2024-12-01 to 2025-05-30.
 
-The task of this study is UAV-based transmission line defect detection. The model is trained to detect transmission line components and defect-related targets in UAV inspection images.
+Approximately 60 h of inspection video were collected. After removing severe blur, overexposure, missing labels, and frames without valid inspection targets, 4,205 images were retained.
 
-The example categories used in this repository are:
-
-```text
-insulator
-broken
-flashover
-hammer
-corrode
-nest
-```
-
-These categories correspond to the example dataset configuration file:
+## Classes
 
 ```text
-configs/data_example.yaml
+0 insulator
+1 broken
+2 flashover
+3 hammer
+4 corrode
+5 nest
 ```
 
-If your manuscript uses a different number of categories, please modify both `configs/data_example.yaml` and `configs/hsdnet.yaml` accordingly.
+## Instance distribution
 
----
+| Category | Train | Val | Test | Total |
+|---|---:|---:|---:|---:|
+| insulator | 4619 | 1376 | 693 | 6688 |
+| broken | 883 | 273 | 130 | 1286 |
+| flashover | 1831 | 570 | 219 | 2620 |
+| hammer | 2163 | 566 | 409 | 3138 |
+| corrode | 1212 | 342 | 216 | 1770 |
+| nest | 1129 | 276 | 180 | 1585 |
 
-## 2. Dataset Organization
+The train/validation/test image split is 7:2:1. The lower frequency of `broken` and `corrode` relative to regular component classes reflects the class imbalance discussed in the manuscript.
 
-The dataset should be organized in YOLO format.
+## Annotation format
 
-The expected folder structure is:
-
-```text
-dataset
-├── images
-│   ├── train
-│   ├── val
-│   └── test
-└── labels
-    ├── train
-    ├── val
-    └── test
-```
-
-Each image should have a corresponding label file with the same file name.
-
-For example:
-
-```text
-dataset/images/train/000001.jpg
-dataset/labels/train/000001.txt
-```
-
-If the image name is:
-
-```text
-000001.jpg
-```
-
-then the label file should be:
-
-```text
-000001.txt
-```
-
----
-
-## 3. Annotation Format
-
-Each label file follows the standard YOLO annotation format:
+Use standard YOLO detection labels:
 
 ```text
 class_id x_center y_center width height
 ```
 
-where:
+Coordinates are normalized to `[0,1]`.
 
-```text
-class_id: category index
-x_center: normalized x-coordinate of the bounding box center
-y_center: normalized y-coordinate of the bounding box center
-width: normalized width of the bounding box
-height: normalized height of the bounding box
-```
+## Data availability
 
-All coordinate values should be normalized to the range `[0, 1]`.
+The data that support the findings of the study are available from the corresponding author upon reasonable request, subject to permission from the data owner. The repository therefore contains configuration/statistics and reproduction material, but not the underlying proprietary images.
 
-Example:
+## External datasets used for cross-domain evaluation
 
-```text
-0 0.5123 0.4381 0.0834 0.0625
-1 0.6247 0.5129 0.0412 0.0386
-```
+The revised manuscript evaluates HSDNet on:
 
-This means the image contains two annotated targets.
+- MPID (insulator subset used in the reported evaluation);
+- PLAD / STN PLAD (insulator subset);
+- DatasetNinja-hosted Insulator-Defect Detection data, aligned to `insulator`, `broken`, and `flashover` for the reported experiment.
 
----
-
-## 4. Category Definition
-
-The example category list is:
-
-| Class ID | Category |
-|---:|---|
-| 0 | insulator |
-| 1 | broken |
-| 2 | flashover |
-| 3 | hammer |
-| 4 | corrode |
-| 5 | nest |
-
-The number of categories is:
-
-```text
-nc: 6
-```
-
-The category names should be consistent with the dataset configuration file.
-
----
-
-## 5. Dataset Configuration
-
-The dataset configuration file is:
-
-```text
-configs/data_example.yaml
-```
-
-A typical configuration is:
-
-```yaml
-path: dataset
-train: images/train
-val: images/val
-test: images/test
-
-nc: 6
-names:
-  - insulator
-  - broken
-  - flashover
-  - hammer
-  - corrode
-  - nest
-```
-
-Before training, users should modify the `path` field according to their local dataset location.
-
-For example, if the dataset is placed under the repository root, use:
-
-```yaml
-path: dataset
-```
-
-If the dataset is placed somewhere else, use the corresponding path.
-
----
-
-## 6. Train/Validation/Test Split
-
-The same dataset split should be used for all compared methods to ensure fair evaluation.
-
-The recommended split structure is:
-
-```text
-images/train
-images/val
-images/test
-labels/train
-labels/val
-labels/test
-```
-
-The training set is used for model training.
-
-The validation set is used for model selection and performance evaluation during development.
-
-The test set is used for final performance reporting if available.
-
----
-
-## 7. Data Availability
-
-The full UAV transmission line inspection dataset used in this study cannot be publicly released due to data ownership, privacy, and operational safety restrictions.
-
-To support reproducibility, this repository provides:
-
-```text
-dataset organization format
-YOLO annotation format
-example category list
-example dataset configuration
-training and validation protocol
-```
-
-Access to the full dataset may be requested from the corresponding author for academic research purposes, subject to approval.
+The original licenses and citation requirements of those datasets must be followed when reproducing the cross-dataset experiments.

@@ -1,14 +1,15 @@
-﻿path: dataset
+# Example YOLO-format dataset configuration.
+# Change `path` to the local dataset root.
+path: dataset
 train: images/train
 val: images/val
 test: images/test
 
-
 nc: 6
 names:
-  - insulator
-  - broken
-  - flashover
-  - hammer
-  - corrode
-  - nest
+  0: insulator
+  1: broken
+  2: flashover
+  3: hammer
+  4: corrode
+  5: nest
