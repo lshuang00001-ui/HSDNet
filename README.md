@@ -1,6 +1,6 @@
 # HSDNet: UAV Transmission Line Defect Detection via Hierarchical Host–Defect Constraint
 
-[Article DOI](https://doi.org/10.1016/j.epsr.2026.114803) · [Software archive cited in the paper (v1.1.0)](https://doi.org/10.5281/zenodo.22093047)
+[Article DOI](https://doi.org/10.1016/j.epsr.2026.114803) · [HSDNet v1.2.0](https://github.com/lshuang00001-ui/HSDNet/releases/tag/v1.2.0)
 
 This repository provides a reference implementation and the original experimental results for the article in *Electric Power Systems Research*.
 
@@ -167,7 +167,7 @@ The repository does not include the proprietary/self-built images, trained model
 
 GitHub: `https://github.com/lshuang00001-ui/HSDNet`
 
-Archive cited by the paper (v1.1.0): `https://doi.org/10.5281/zenodo.22093047`
+This release is [HSDNet v1.2.0](https://github.com/lshuang00001-ui/HSDNet/releases/tag/v1.2.0). The [earlier v1.1.0 archive](https://doi.org/10.5281/zenodo.22093047) remains available for legacy checkpoints.
 
 ## Citation
 
