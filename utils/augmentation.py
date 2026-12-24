@@ -1,12 +1,11 @@
-"""Reference implementation of the manuscript's custom online augmentation gate.
+"""HSDNet's custom online augmentation gate for detection.
 
 This module is deliberately framework-agnostic. It accepts a BGR uint8 image and
 YOLO-normalized labels `[class, x_center, y_center, width, height]` and returns the
 augmented image/labels. Horizontal flip and Mosaic are controlled separately by
 Ultralytics and are not applied here.
 
-Because Ultralytics dataset internals vary across versions, users should integrate
-this callable at the image/label transform stage of their local training pipeline.
+The Ultralytics training adapter lives in utils.training.
 """
 
 from __future__ import annotations
@@ -36,7 +35,7 @@ class AugmentationConfig:
 
 
 class HSDNetCustomAugmentation:
-    """BBox-aware reference transform matching the revised augmentation protocol."""
+    """Apply the paper's gate to an image and its normalized detection boxes."""
 
     def __init__(self, config: Optional[AugmentationConfig] = None, seed=None):
         self.cfg = config or AugmentationConfig()
@@ -47,7 +46,8 @@ class HSDNetCustomAugmentation:
         if labels.size == 0:
             return labels.reshape(0, 5).astype(np.float32)
         out = labels.astype(np.float32).copy()
-        xc, yc, bw, bh = out[:, 1], out[:, 2], out[:, 3], out[:, 4]
+        # Read from the input, since column views of out would change during assignment.
+        xc, yc, bw, bh = labels[:, 1:].T
         out[:, 1] = (xc - bw / 2) * w
         out[:, 2] = (yc - bh / 2) * h
         out[:, 3] = (xc + bw / 2) * w
@@ -59,7 +59,7 @@ class HSDNetCustomAugmentation:
         if labels.size == 0:
             return labels.reshape(0, 5).astype(np.float32)
         out = labels.astype(np.float32).copy()
-        x1, y1, x2, y2 = out[:, 1], out[:, 2], out[:, 3], out[:, 4]
+        x1, y1, x2, y2 = labels[:, 1:].T
         out[:, 1] = ((x1 + x2) / 2) / w
         out[:, 2] = ((y1 + y2) / 2) / h
         out[:, 3] = (x2 - x1) / w
@@ -75,7 +75,9 @@ class HSDNetCustomAugmentation:
             m,
             (w, h),
             flags=cv2.INTER_LINEAR,
-            borderMode=cv2.BORDER_REFLECT_101,
+            # Match letterbox padding without creating reflected, unlabeled objects.
+            borderMode=cv2.BORDER_CONSTANT,
+            borderValue=(114, 114, 114),
         )
 
         xyxy = self._yolo_to_xyxy(labels, w, h)
@@ -102,7 +104,7 @@ class HSDNetCustomAugmentation:
         new[:, 3] = np.clip(x.max(axis=1), 0, w)
         new[:, 4] = np.clip(y.max(axis=1), 0, h)
 
-        valid = (new[:, 3] - new[:, 1] >= 2.0) & (new[:, 4] - new[:, 2] >= 2.0)
+        valid = (new[:, 3] > new[:, 1]) & (new[:, 4] > new[:, 2])
         new = new[valid]
         return image, self._xyxy_to_yolo(new, w, h)
 
@@ -115,6 +117,9 @@ class HSDNetCustomAugmentation:
         hsv[..., 1] = np.clip(hsv[..., 1] * sat_gain, 0, 255)
         hsv[..., 2] = np.clip(hsv[..., 2] * val_gain, 0, 255)
         return cv2.cvtColor(hsv.astype(np.uint8), cv2.COLOR_HSV2BGR)
+
+    def _blur(self, image: np.ndarray) -> np.ndarray:
+        return cv2.GaussianBlur(image, self.cfg.blur_kernel, sigmaX=self.cfg.blur_sigma)
 
     def _noise(self, image: np.ndarray) -> np.ndarray:
         x = image.astype(np.float32) / 255.0
@@ -137,9 +142,7 @@ class HSDNetCustomAugmentation:
         image = self._hsv_jitter(image)
 
         if self.rng.random() < self.cfg.p_blur:
-            image = cv2.GaussianBlur(
-                image, self.cfg.blur_kernel, sigmaX=self.cfg.blur_sigma
-            )
+            image = self._blur(image)
 
         if self.rng.random() < self.cfg.p_noise:
             image = self._noise(image)

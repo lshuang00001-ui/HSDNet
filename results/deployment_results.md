@@ -1,5 +1,9 @@
 # Deployment Results
 
+The authors measured desktop inference speed and tested the complete onboard system during deployment.
+
+[HSDNet, Electric Power Systems Research, 114803](https://doi.org/10.1016/j.epsr.2026.114803) · Section 4.3, Table 3.
+
 ## System-level metrics
 
 | Metric | Result |
@@ -14,7 +18,7 @@
 | thermal throttling | No |
 | mAP@0.5 degradation after quantization | No obvious degradation |
 
-Desktop FPS is a single-model benchmark. Edge FPS is the complete onboard pipeline and is not directly comparable to desktop FPS.
+The Windows benchmark times model inference alone. The Linux measurement covers the complete onboard pipeline, including preprocessing, TensorRT inference, non-maximum suppression, TCF and result caching. The hardware and timing scopes differ, so the two FPS values cannot be compared directly.
 
 ## Sustained operation
 

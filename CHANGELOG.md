@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — HSDNet reference implementation
+
+- Follow Sections 3.1–3.4 for S2D order, projected residual, single head gate, DFL projection before scaling and loss reductions. Earlier HSDNet checkpoints require the original code.
+- Build the model locally, enable the online augmentation gate in training and apply optional TCF after NMS in standalone validation.
+- Align the repository with the original measurements in Tables 5, 8 and 9, including the Hammer and Nest columns, the default alpha row and overall recall. Add the fixed-confidence control.
+- Distinguish the article DOI, its cited software archive and this later working version. Keep local implementation checks separate from the original experimental results.
+
 ## v1.1.0 — 2026-08-25
 
 This release aligns the public repository with the revised manuscript.

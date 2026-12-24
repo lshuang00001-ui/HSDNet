@@ -1,83 +1,36 @@
-# Registering HSDNet Modules in Ultralytics YOLO11
+# Constructing HSDNet
 
-The repository provides only HSDNet-specific modules, not a redistributed Ultralytics source tree. The custom modules must be visible to the Ultralytics model parser before `configs/hsdnet.yaml` can be loaded.
-
-## Required classes
-
-```text
-SE_SPDConv       -> models/block.py
-SplitOmniFusion  -> models/block.py
-Detect_SEPS      -> models/head.py
-```
-
-TCF (`models/tcf.py`) is not part of the model parser because it is applied after inference/NMS.
-
-## Recommended integration
-
-Use a clean Ultralytics YOLO11 installation or source checkout compatible with your training environment.
-
-1. Copy the definitions of `SEBlock`, `SE_SPDConv`, `OmniKernelLite`, and `SplitOmniFusion` into a custom module file visible from the Ultralytics package.
-2. Copy `Detect_SEPS` and its helper classes into a custom head/module file.
-3. Export/import these classes from the relevant Ultralytics `nn.modules` namespace.
-4. In `ultralytics/nn/tasks.py`, import the three custom YAML-visible classes.
-5. Extend `parse_model()` so channel arguments are constructed correctly.
-
-A typical parser pattern is:
+The repository builds the graph locally with Ultralytics 8.3.40. No edits to site-packages are required. The stock Ultralytics YAML loader does not recognize the custom layers. Use the repository scripts or the constructor below from the repository root.
 
 ```python
-# Conceptual snippet; adapt to the exact Ultralytics version.
-if m is SE_SPDConv:
-    c1 = ch[f]
-    c2 = args[0]
-    args = [c1, c2, *args[1:]]
+import torch
+from models.hsdnet import HSDNet
 
-elif m is SplitOmniFusion:
-    c1 = ch[f]
-    # YAML provides [alpha]; constructor expects (dim, alpha)
-    args = [c1, *args]
-    c2 = c1
-
-elif m is Detect_SEPS:
-    # YAML provides [nc, hidc]; append input channels from P3/P4/P5.
-    args.append([ch[x] for x in f])
+model = HSDNet("configs/hsdnet.yaml", verbose=True).eval()
+with torch.inference_mode():
+    predictions, levels = model(torch.zeros(1, 3, 640, 640))
+print(model.stride.tolist())       # [8, 16, 32]
+print(predictions.shape)           # [1, 10, 8400]
 ```
 
-The exact location of these branches may differ between Ultralytics releases; preserve the surrounding parser logic of the installed version.
+The example initializes random weights. Predictions contain four decoded box coordinates and six class probabilities per location. NMS and TCF run outside the network.
 
-## YAML-visible names
+## Graph choices and limits
 
-The configuration intentionally uses:
+- The graph uses the 512-channel P3/8 convolution label from Fig. 2 before width scaling. The configuration keeps the existing three-scale YOLO11 path to the head.
+- The default scale is n. A width factor of 0.25 applies to the nominal 256-channel SE-SPDConv output and detection-head hidden width, giving 64 channels each. The paper does not uniquely specify the resolved graph or the exact implementation of width scaling.
+- The equations in Sections 3.1–3.4 determine the feature order, residual, SE gate, scale placement and loss reductions. See [model structure](model_structure.md). The 7×1 convolution uses padding (3, 0) to preserve the branch height and width.
+- Training uses the local HSDNetLoss with Ultralytics task-aligned assignment and its class targets. Classification sums over classes and averages over prediction sites. CIoU and the four-side DFL are averaged over positive sites. The final trainer-facing scalar follows the Ultralytics batch-size convention.
+- The three detection levels use the raw order regression then classification. A trained checkpoint from this implementation can be opened with Ultralytics YOLO when this repository is on the Python import path.
 
-```text
-SE_SPDConv
-SplitOmniFusion
-Detect_SEPS
-```
+## Profiling
 
-The manuscript name `SE-SPDConv` cannot be used as a Python identifier because of the hyphen.
+### Original experimental model
 
-## Quick parser check
+[Table 4](../results/main_results.md) is the reference for HSDNet at 640 × 640. The authors measured **235 layers, 2.80 M parameters and 10.5 GFLOPs**.
 
-After registration:
+### Implementation check for this revision
 
-```python
-from ultralytics import YOLO
-model = YOLO("configs/hsdnet.yaml")
-model.info()
-```
+The local check used the graph constructed from `configs/hsdnet.yaml` with Ultralytics 8.3.40 and PyTorch 2.5.1 at 640 × 640. The profiler counted 313 layers, 2,782,077 parameters and 13.1 GFLOPs before fusion. After fusion it counted 250 layers, 2,775,733 parameters and 13.0 GFLOPs.
 
-The revised manuscript reports the final HSDNet summary as approximately:
-
-```text
-235 layers
-2.80 M parameters
-10.5 GFLOPs
-```
-
-Small differences can arise from Ultralytics-version changes in base modules or summary accounting. For manuscript replication, use the same framework revision used for the reported experiment.
-
-## Common errors
-
-`KeyError: 'SE_SPDConv'`, `KeyError: 'SplitOmniFusion'`, or `KeyError: 'Detect_SEPS'` means the parser cannot see the custom class.
-
-Shape/channel errors usually indicate that the parser did not prepend the incoming channel count to `SE_SPDConv`/`SplitOmniFusion` or did not append the P3/P4/P5 channel list to `Detect_SEPS`.
+This reconstruction differs from the original experimental model in its complexity measurements. Identifying the cause requires the original resolved graph, channel widths and profiling procedure. The implementation check did not evaluate detection accuracy on the private dataset.

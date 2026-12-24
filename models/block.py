@@ -5,11 +5,6 @@ from __future__ import annotations
 import torch
 import torch.nn as nn
 
-try:
-    from ultralytics.nn.modules import Conv
-except Exception:  # compatibility with some Ultralytics layouts
-    from ultralytics.nn.modules.conv import Conv
-
 
 class SEBlock(nn.Module):
     """Squeeze-and-Excitation channel recalibration."""
@@ -48,25 +43,17 @@ class SE_SPDConv(nn.Module):
     ) -> None:
         super().__init__()
         self.dimension = dimension  # retained for compatibility with earlier configs
-        self.conv = Conv(c1 * 4, c2, k=3, s=1)
+        self.conv = nn.Conv2d(c1 * 4, c2, kernel_size=3, padding=1)
         self.se = SEBlock(c2, reduction=reduction)
 
     @staticmethod
     def space_to_depth(x: torch.Tensor) -> torch.Tensor:
-        """Rearrange four interleaved spatial subsets into the channel dimension."""
+        """Map (c, 2*i+p, 2*j+q) to (4*c+2*p+q, i, j) as in §3.1."""
         if x.shape[-2] % 2 or x.shape[-1] % 2:
             raise ValueError(
                 "SE_SPDConv requires even feature-map height and width for r=2 S2D."
             )
-        return torch.cat(
-            (
-                x[..., ::2, ::2],
-                x[..., 1::2, ::2],
-                x[..., ::2, 1::2],
-                x[..., 1::2, 1::2],
-            ),
-            dim=1,
-        )
+        return nn.functional.pixel_unshuffle(x, 2)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         x = self.space_to_depth(x)
@@ -111,12 +98,11 @@ class OmniKernelLite(nn.Module):
         self.act = nn.GELU()
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        residual = x
         q = self.in_conv(x)
         mixed = q + self.dw_17(q) + self.dw_71(q)
         mixed = mixed * self.attn(mixed)
         out = self.out_conv(mixed)
-        return self.act(out + residual)
+        return self.act(out + q)
 
 
 class SplitOmniFusion(nn.Module):
@@ -135,6 +121,8 @@ class SplitOmniFusion(nn.Module):
             raise ValueError("alpha must satisfy 0 < alpha < 1.")
 
         self.dim = int(dim)
+        if self.dim < 2:
+            raise ValueError("SplitOmniFusion needs at least one channel per branch.")
         self.alpha = float(alpha)
         contextual = int(round(self.dim * self.alpha))
         contextual = min(max(1, contextual), self.dim - 1)
@@ -142,7 +130,7 @@ class SplitOmniFusion(nn.Module):
         self.direct_channels = self.dim - contextual
 
         self.context = OmniKernelLite(self.contextual_channels, reduction=reduction)
-        self.integrate = Conv(self.dim, self.dim, k=1, s=1)
+        self.integrate = nn.Conv2d(self.dim, self.dim, kernel_size=1)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         if x.shape[1] != self.dim:

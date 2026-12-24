@@ -1,10 +1,7 @@
 cff-version: 1.2.0
-message: "If you use this repository, please cite the related manuscript and archived software release. Min Li and Shuang Li contributed equally to this work. Jining Xu is the corresponding author."
+message: "If you use this repository, please cite the article and the software revision used. The software archive cited in the paper is v1.1.0 (doi:10.5281/zenodo.22093047). Min Li and Shuang Li contributed equally to this work. The article lists Shuang Li and Jining Xu as corresponding authors."
 title: "HSDNet: Code and Reproduction Materials for UAV Transmission Line Defect Detection via Hierarchical Host–Defect Constraint"
 type: software
-version: "1.1.0"
-date-released: "2026-08-25"
-doi: "10.5281/zenodo.20066405"
 repository-code: "https://github.com/lshuang00001-ui/HSDNet"
 url: "https://github.com/lshuang00001-ui/HSDNet"
 license: "AGPL-3.0-or-later"
@@ -60,4 +57,5 @@ preferred-citation:
       given-names: "Jinlu"
     - family-names: "Xu"
       given-names: "Jining"
-  year: 2026
+  journal: "Electric Power Systems Research"
+  doi: "10.1016/j.epsr.2026.114803"

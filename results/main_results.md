@@ -1,8 +1,12 @@
 # Main Experimental Results
 
-These tables mirror the revised manuscript.
+The authors measured detection accuracy and model complexity on the six-class UAV dataset.
+
+[HSDNet, Electric Power Systems Research, 114803](https://doi.org/10.1016/j.epsr.2026.114803) · Section 4.4.2, Tables 4–5.
 
 ## Overall comparison on the self-built dataset
+
+Table 4 reports accuracy metrics as fractions and desktop inference speed in frames per second. Precision and recall are means across six classes at the confidence threshold that maximizes mean F1 for each configuration. HSDNet corresponds to A4+Aug in [Table 6](ablation_results.md), including TCF and custom online augmentation.
 
 | Model | Layers | Params/M | FLOPs/G | Precision | Recall | mAP@0.5 | mAP@0.5:0.95 | FPS |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -17,19 +21,21 @@ Relative to YOLO11n, HSDNet improves Precision by 4.22 percentage points, Recall
 
 ## Category-wise AP
 
+Table 5 reports AP at IoU 0.5 in percent. The mean of the six columns gives mAP@0.5 after rounding.
+
 | Model | insulator | broken | flashover | hammer | corrode | nest |
 |---|---:|---:|---:|---:|---:|---:|
-| YOLO11n baseline | 92.5 | 78.4 | 80.1 | 86.2 | 74.6 | 87.0 |
-| LiteYOLO-ID | 93.0 | 80.6 | 81.6 | 87.1 | 77.2 | 87.6 |
-| IDD-YOLO | 93.2 | 82.1 | 83.0 | 87.7 | 79.3 | 88.3 |
-| HSDNet | 93.4 | 83.9 | 84.2 | 88.1 | 81.2 | 88.1 |
+| YOLO11n baseline | 92.5 | 78.4 | 80.1 | 90.9 | 74.6 | 92.3 |
+| LiteYOLO-ID | 93.0 | 80.6 | 81.6 | 91.1 | 77.2 | 91.3 |
+| IDD-YOLO | 93.2 | 82.1 | 83.0 | 91.5 | 79.3 | 91.7 |
+| HSDNet | 93.4 | 83.9 | 84.2 | 92.5 | 81.2 | 94.8 |
 
-HSDNet is highest on five of six categories; IDD-YOLO is slightly higher on `nest`.
+HSDNet has the highest AP in all six categories shown. Its largest gain over YOLO11n is 6.6 percentage points for `corrode`. The gains for `hammer` and `nest` are 1.6 and 2.5 points, respectively.
 
 ## Deployment summary
 
-See `deployment_results.md` for the complete system-level statistics.
+See [deployment results](deployment_results.md) for the complete system-level statistics.
 
 ## Cross-domain summary
 
-See `cross_dataset_results.md` for MPID, PLAD, and DatasetNinja/Insulator-Defect Detection comparisons.
+See [cross-dataset results](cross_dataset_results.md) for MPID, PLAD, and DatasetNinja/Insulator-Defect Detection comparisons.

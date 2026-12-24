@@ -1,8 +1,8 @@
 # HSDNet: UAV Transmission Line Defect Detection via Hierarchical Host–Defect Constraint
 
-[![DOI](https://zenodo.org/badge/1231611053.svg)](https://doi.org/10.5281/zenodo.20066405)
+[Article DOI](https://doi.org/10.1016/j.epsr.2026.114803) · [Software archive cited in the paper (v1.1.0)](https://doi.org/10.5281/zenodo.22093047)
 
-This repository contains the code patches, model configuration, training/inference utilities, experimental summaries, and reproduction notes for the manuscript:
+This repository provides a reference implementation and the original experimental results for the article in *Electric Power Systems Research*.
 
 **UAV Transmission Line Defect Detection via Hierarchical Host–Defect Constraint: The HSDNet Framework for Edge Deployment**
 
@@ -16,52 +16,19 @@ HSDNet combines a learnable lightweight detector with an inference-stage domain-
 - TCF applies host–defect spatial-consistency verification with `tau = 0.30`.
 - Revised experiments include progressive/independent ablation, repeated SE-SPDConv runs, alpha sensitivity, TCF benefit–cost analysis, multi-model cross-dataset tests, Grad-CAM analysis, and sustained edge deployment evaluation.
 
-## Repository structure
+## Using this revision
 
-```text
-HSDNet-main/
-├── README.md
-├── CITATION.cff
-├── CHANGELOG.md
-├── LICENSE
-├── requirements.txt
-├── environment.yml
-├── configs/
-│   ├── hsdnet.yaml
-│   └── data_example.yaml
-├── models/
-│   ├── __init__.py
-│   ├── block.py
-│   ├── head.py
-│   └── tcf.py
-├── utils/
-│   └── augmentation.py
-├── scripts/
-│   ├── train.py
-│   ├── val.py
-│   └── predict.py
-├── docs/
-│   ├── model_structure.md
-│   ├── module_registration.md
-│   ├── dataset_description.md
-│   ├── augmentation_protocol.md
-│   ├── edge_deployment.md
-│   └── reproduction.md
-├── results/
-│   ├── main_results.md
-│   ├── ablation_results.md
-│   ├── cross_dataset_results.md
-│   └── deployment_results.md
-└── tests/
-    └── test_tcf.py
-```
+Start with the [reproduction guide](docs/reproduction.md). This revision follows the mathematical definitions where text and diagrams differ. It changes the model and training pipeline after the archived v1.1.0 release. Use that release with legacy checkpoints.
+
+The [article](https://doi.org/10.1016/j.epsr.2026.114803) is the source of record for the original experiments. The [profiling notes](docs/module_registration.md#profiling) describe a separate check of this code revision.
 
 ## Environment
 
 The revised manuscript reports experiments with Python 3.10 and PyTorch 2.5. This repository is designed to be integrated into a compatible Ultralytics YOLO11 codebase.
 
 ```bash
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
+python -m pytest -q
 ```
 
 or
@@ -73,7 +40,7 @@ conda activate hsdnet
 
 ## Ultralytics integration
 
-This repository intentionally does **not** redistribute the full Ultralytics source tree. The files in `models/` contain the HSDNet-specific custom modules used by the model configuration. They must be registered in a compatible Ultralytics installation before `configs/hsdnet.yaml` can be parsed.
+Use the local [HSDNet builder](models/hsdnet.py) with Ultralytics 8.3.40. The training script constructs the custom layers directly. No changes to the installed framework are required.
 
 Paper-level and code-level names:
 
@@ -84,7 +51,7 @@ Paper-level and code-level names:
 | Detect_SEPS | `Detect_SEPS` |
 | Target-Constrained Filter | `TargetConstrainedFilter` |
 
-See [`docs/module_registration.md`](docs/module_registration.md) for the required parser/import changes.
+See [`docs/module_registration.md`](docs/module_registration.md) for graph construction, width scaling and profiling details.
 
 ## Dataset
 
@@ -131,7 +98,7 @@ Run:
 python scripts/train.py --data configs/data_example.yaml
 ```
 
-The manuscript also uses a custom online augmentation gate for rotation, Gaussian blur, and Gaussian noise. A bbox-aware reference implementation is provided in [`utils/augmentation.py`](utils/augmentation.py), and its probabilities/parameters are documented in [`docs/augmentation_protocol.md`](docs/augmentation_protocol.md). Integration of this custom transform into the Ultralytics data pipeline is version dependent and is therefore documented separately rather than silently monkey-patched by `train.py`.
+The [online augmentation gate](docs/augmentation_protocol.md) is enabled by default. Use `--no-custom-aug` for training without the gate. The training script keeps TCF out of optimization and checkpoint selection. Run standalone validation to score post-filter predictions.
 
 ## Validation
 
@@ -139,7 +106,7 @@ The manuscript also uses a custom online augmentation gate for rotation, Gaussia
 python scripts/val.py \
   --weights runs/train/hsdnet/weights/best.pt \
   --data configs/data_example.yaml \
-  --split val
+  --split val --tcf --tau 0.30
 ```
 
 ## Inference with TCF
@@ -162,30 +129,25 @@ python scripts/predict.py \
   --tcf
 ```
 
-Disable TCF for A3-style evaluation:
+Disable TCF for detector-only predictions:
 
 ```bash
 python scripts/predict.py --source path/to/images --no-tcf
 ```
 
-## Main reported results
+## Original experimental results
 
-On the self-built dataset, the revised manuscript reports:
+The authors evaluated the full HSDNet pipeline (A4+Aug) on the six-class UAV dataset. [Table 4](results/main_results.md) gives the following measurements for 640 × 640 inputs.
 
-```text
-Precision: 92.22%
-Recall: 86.04%
-mAP@0.5: 88.30%
-mAP@0.5:0.95: 57.07%
-Params: 2.80 M
-FLOPs: 10.5 G
-desktop single-model FPS: 198
-complete Linux edge-pipeline FPS: ~28
-```
+| Model | Layers | Parameters | GFLOPs | Precision | Recall | mAP@0.5 | mAP@0.5:0.95 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| HSDNet | 235 | 2.80 M | 10.5 | 92.22% | 86.04% | 88.30% | 57.07% |
 
-The edge deployment evaluation additionally reports 33.7 ms average end-to-end latency, 44.6 ms P95 latency, 1,853 MB peak device memory, 60 min continuous operation, and 63.1 °C peak temperature without thermal throttling.
+[Table 3](results/deployment_results.md) covers two timing scopes. The Windows workstation measured **198 FPS** for model inference. The complete Linux onboard pipeline sustained **approximately 28 FPS**, including preprocessing, inference, NMS, TCF and result caching.
 
-Detailed tables are provided in [`results/`](results/).
+Over 60 minutes of continuous operation, the edge device reached a peak temperature of 63.1 °C and peak memory use of 1,853 MB. Mean end-to-end latency was 33.7 ms and P95 latency was 44.6 ms.
+
+See the [ablation and sensitivity experiments](results/ablation_results.md) and [cross-dataset evaluation](results/cross_dataset_results.md) for the remaining comparisons.
 
 ## Reproducibility scope
 
@@ -205,21 +167,23 @@ The repository does not include the proprietary/self-built images, trained model
 
 GitHub: `https://github.com/lshuang00001-ui/HSDNet`
 
-Archived release: `https://doi.org/10.5281/zenodo.20066405`
+Archive cited by the paper (v1.1.0): `https://doi.org/10.5281/zenodo.22093047`
 
 ## Citation
 
-Please cite the manuscript and the archived software release. The manuscript citation can be updated with final journal bibliographic information after publication.
+Please cite the article and identify the software revision used for your work.
 
 ```bibtex
 @article{HSDNet2026,
   title  = {UAV Transmission Line Defect Detection via Hierarchical Host--Defect Constraint: The HSDNet Framework for Edge Deployment},
   author = {Li, Min and Li, Shuang and Li, Kailong and Feng, Yutong and Jiang, Zhenzhong and Zhao, Jinlu and Xu, Jining},
-  year   = {2026}
+  journal = {Electric Power Systems Research},
+  doi = {10.1016/j.epsr.2026.114803},
+  note = {Article 114803}
 }
 ```
 
-Min Li and Shuang Li contributed equally to this work. Jining Xu is the corresponding author.
+Min Li and Shuang Li contributed equally to this work. The article lists Shuang Li and Jining Xu as corresponding authors.
 
 ## License
 

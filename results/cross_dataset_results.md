@@ -1,6 +1,12 @@
 # Cross-Dataset Results
 
+The authors evaluated the detectors on MPID, STN PLAD and the Insulator-Defect Detection dataset hosted by Dataset Ninja. All performance metrics are fractions.
+
+[HSDNet, Electric Power Systems Research, 114803](https://doi.org/10.1016/j.epsr.2026.114803) · Section 4.4.5, Tables 11–12.
+
 ## HSDNet sample/category results
+
+Table 11 covers insulators on MPID and PLAD and three aligned categories on DatasetNinja. The DatasetNinja summary counts 160 images and 542 instances. Images can contain more than one category, so the class-specific image counts overlap.
 
 | Dataset | Evaluated class | Images | Instances | Precision | Recall | mAP@0.5 | mAP@0.5:0.95 |
 |---|---|---:|---:|---:|---:|---:|---:|
@@ -12,6 +18,8 @@
 | DatasetNinja / Insulator-Defect Detection | overall mean | 160 | 542 | 0.814 | 0.773 | 0.780 | 0.465 |
 
 ## Multi-model comparison
+
+Table 12 compares six detectors on the same evaluated categories for each dataset.
 
 | Dataset | Model | Precision | Recall | mAP@0.5 | mAP@0.5:0.95 |
 |---|---|---:|---:|---:|---:|
@@ -34,4 +42,4 @@
 | DatasetNinja | IDD-YOLO | 0.809 | 0.768 | 0.774 | 0.459 |
 | DatasetNinja | HSDNet | 0.814 | 0.773 | 0.780 | 0.465 |
 
-The revised manuscript reports the highest mAP@0.5 and mAP@0.5:0.95 for HSDNet on all three external evaluation sets, while also noting substantial absolute domain-shift effects, especially on PLAD and the `broken` category.
+HSDNet has the highest mAP@0.5 and mAP@0.5:0.95 among the six models on each dataset. The paper also identifies challenges under domain shift, particularly on PLAD and for the DatasetNinja `broken` category.

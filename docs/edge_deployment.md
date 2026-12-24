@@ -15,7 +15,7 @@ image acquisition
 
 The deployed model is exported/accelerated with TensorRT, with GPU-side preprocessing used to reduce unnecessary CPU-GPU transfer.
 
-## Reported deployment statistics
+## Original deployment measurements (Table 3)
 
 | Metric | Result |
 |---|---:|

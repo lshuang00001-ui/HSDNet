@@ -1,80 +1,49 @@
-# Reproduction Guide
+# Running HSDNet
 
-## 1. Install environment
+## Environment
 
-```bash
-conda env create -f environment.yml
-conda activate hsdnet
-```
-
-or install `requirements.txt` into an existing Python 3.10 environment.
-
-## 2. Register custom modules
-
-Follow `docs/module_registration.md` before loading `configs/hsdnet.yaml`.
-
-## 3. Prepare the dataset
-
-Use the YOLO directory layout:
-
-```text
-dataset/
-├── images/train
-├── images/val
-├── images/test
-├── labels/train
-├── labels/val
-└── labels/test
-```
-
-Update `configs/data_example.yaml` with the local root.
-
-## 4. Integrate custom online augmentation
-
-The paper-specific rotation/blur/noise gate is implemented in `utils/augmentation.py`. Connect it to the image/label transform stage of the local Ultralytics training dataset. Horizontal flip, HSV settings, Mosaic, and close-Mosaic are also exposed through the training settings.
-
-See `docs/augmentation_protocol.md`.
-
-## 5. Train
+Run commands in the repository root with Python 3.10 and PyTorch 2.5.1. Use an isolated environment and install the PyTorch build appropriate for the machine. The pinned Ultralytics version is part of this implementation. The paper specifies PyTorch 2.5 without an exact Ultralytics revision.
 
 ```bash
-python scripts/train.py --data configs/data_example.yaml
+python -m pip install -r requirements.txt
+python -m pytest -q
 ```
 
-The script sets the revised manuscript's core hyperparameters: 640 input, batch 24, 300 epochs, AdamW, cosine LR, warm-up 3, patience 30, seed 0, deterministic mode, no multi-scale training, no dropout, close-Mosaic 50, and loss gains 7.5/0.5/1.5.
+Alternatively use `conda env create -f environment.yml` and `conda activate hsdnet` for the CUDA environment. The tests use synthetic inputs and consistency checks across the original experimental tables. CPU checks also ran under Python 3.12. Use only trusted checkpoints with this PyTorch version.
 
-## 6. Validate
+## Data
+
+Set an absolute dataset root in [configs/data_example.yaml](../configs/data_example.yaml). Each of images/ and labels/ should have train/, val/ and test/ subdirectories containing matching image and YOLO text filenames. Preserve the six class IDs in the example. See [dataset notes](dataset_description.md). The original images, split lists and HSDNet weights are not distributed.
+
+## Training
 
 ```bash
-python scripts/val.py \
-  --weights runs/train/hsdnet/weights/best.pt \
-  --data configs/data_example.yaml
+python scripts/train.py --data configs/data_example.yaml --name full
+python scripts/train.py --data configs/data_example.yaml --no-custom-aug --name no_aug
 ```
 
-The paper validation protocol uses NMS IoU 0.7 and `max_det=300`.
+The training script initializes compatible layers from yolo11n.pt. Set `--pretrained ""` for a random initialization. For a CPU run add `--device cpu`. The first run may download Ultralytics assets. The script uses [the local builder](module_registration.md) and the [online augmentation pipeline](augmentation_protocol.md). Built-in validation during training scores the learnable detector before TCF. The standalone commands below apply the requested post-processing to the selected checkpoint. TCF never changes the training objective.
 
-## 7. Run TCF inference
+## Evaluation
+
+Use separate output names for each protocol. Select validation or test images explicitly. To compare A3 and A4, use the same checkpoint trained without the custom gate.
 
 ```bash
-python scripts/predict.py \
-  --weights runs/train/hsdnet/weights/best.pt \
-  --source path/to/images \
-  --tcf --tau 0.30
+python scripts/val.py --weights runs/train/no_aug/weights/best.pt --split test --no-tcf --name A3
+python scripts/val.py --weights runs/train/no_aug/weights/best.pt --split test --tcf --tau 0.30 --name A4
+python scripts/val.py --weights runs/train/full/weights/best.pt --split test --tcf --tau 0.30 --name full
 ```
 
-For A3-style inference without the structural verification rule:
+Validation applies NMS with IoU 0.70 and at most 300 predictions per image. TCF then filters predictions before computing metrics. The default validation split is val. For a threshold sweep, repeat the A4 command at 0.10, 0.20, 0.30, 0.40 and 0.50. The ordinary precision and recall metrics use the framework's mean-F1 operating point. The fixed-confidence control reported in Section 4.4.4 is a separate analysis.
+
+## Prediction
 
 ```bash
-python scripts/predict.py --source path/to/images --no-tcf
+python scripts/predict.py --weights runs/train/full/weights/best.pt --source path/to/images --tcf --tau 0.30
 ```
 
-## 8. Compare with revised tables
+The script writes annotated images and tcf_stats.json under runs/predict/hsdnet_tcf. Use `--no-tcf` for raw post-NMS results. The CLI confidence threshold for inference and the host–defect IoU threshold are different parameters.
 
-- `results/main_results.md`: self-built model and category-level comparison
-- `results/ablation_results.md`: progressive/independent ablations, repeated runs, alpha and TCF sensitivity
-- `results/cross_dataset_results.md`: MPID, PLAD, and DatasetNinja/Insulator-Defect Detection
-- `results/deployment_results.md`: edge metrics and real-flight observations
+## Scope
 
-## Reproducibility notes
-
-The repository does not include the self-built dataset, pretrained HSDNet checkpoint, or the complete source trees of third-party comparison models. Exact external-comparison reproduction requires the corresponding original model implementations and public dataset releases.
+The [results directory](../results/) contains the authors’ measurements from the original experiments. Use these as the reference when comparing new runs. Model profiling for the current implementation is documented [separately](module_registration.md#profiling). Public-dataset replication also needs the label mappings, splits and source checkpoints. The original edge system and the third-party comparison models are outside this package.
